@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حاسبة وإدخال الفواتير السريعة</title>
+    <!-- تحميل مكتبة Tailwind CSS للتصميم العصري المتجاوب -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تحميل خط Cairo / Tajawal العربي الواضح للأرقام والنصوص -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Tajawal', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: '#FAF8F5',
+                        navy: '#1E3246',
+                        amberGold: '#F5B841',
+                        softRed: '#E06D53',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* خلفية شبكية خفيفة مستوحاة من دفتر الحسابات */
+        body {
+            background-color: #FAF8F5;
+            background-image: 
+                linear-gradient(to right, rgba(30, 50, 70, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(30, 50, 70, 0.04) 1px, transparent 1px);
+            background-size: 24px 24px;
+            font-family: 'Tajawal', sans-serif;
+        }
+        /* تحسين شكل الأرقام لتكون متساوية العرض وواضحة */
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; }
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col justify-between antialiased selection:bg-amber-200 selection:text-navy">
+
+    <!-- حاوية الصفحة الرئيسية -->
+    <main class="w-full max-w-4xl mx-auto px-4 py-6 sm:py-10 flex-grow">
+        
+        <!-- الترويسة -->
+        <header class="text-center mb-6 sm:mb-8">
+            <div class="inline-flex items-center gap-2 bg-white border border-slate-200/80 shadow-sm px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold text-navy mb-3">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>نظام الإدخال السريع للفواتير</span>
+            </div>
+            <h1 class="text-2xl sm:text-4xl font-black text-navy tracking-tight">
+                حاسبة صافي الفاتورة
+            </h1>
+            <p class="text-slate-500 text-sm sm:text-base mt-1 font-medium">
+                المعادلة المعتمدة: <span class="text-navy font-bold bg-amber-100/80 px-2.5 py-0.5 rounded-lg">الصافي = المجموع الفرعي - الخصم</span>
+            </p>
+            <div class="hidden print:block mt-2 text-xs font-bold text-slate-600">
+                تم إنشاء الأداة بواسطة: <span dir="ltr">MOHAMMED SaLEM</span>
+            </div>
+        </header>
+
+        <!-- بطاقة الإدخال السريع والحساب الفوري -->
+        <section class="no-print bg-white rounded-3xl shadow-lg shadow-slate-200/60 border border-slate-200/80 p-5 sm:p-8 mb-8 transition-all">
+            <form id="invoiceForm" novalidate class="space-y-6">
+                
+                <!-- حقول الإدخال -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+                    
+                    <!-- حقل رقم الطلب أو اسم العميل/الملاحظة -->
+                    <div class="relative">
+                        <div class="flex items-center justify-between mb-2">
+                            <label for="noteInput" class="block text-sm sm:text-base font-bold text-navy">
+                                رقم الطلب / ملاحظة
+                            </label>
+                            <span class="text-xs text-slate-400 font-medium">اختياري</span>
+                        </div>
+                        <div class="relative flex items-center">
+                            <input 
+                                type="text" 
+                                id="noteInput" 
+                                placeholder="مثال: طلب #104 أو طاولة 3" 
+                                autocomplete="off"
+                                class="w-full bg-slate-50 focus:bg-white text-base sm:text-lg font-bold text-navy border-2 border-slate-200 focus:border-navy rounded-2xl py-3.5 px-4 outline-none transition-all placeholder:text-slate-300 placeholder:font-normal"
+                            >
+                        </div>
+                    </div>
+
+                    <!-- حقل المجموع الفرعي -->
+                    <div class="relative">
+                        <label for="subtotalInput" class="block text-sm sm:text-base font-bold text-navy mb-2">
+                            المجموع الفرعي <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="relative flex items-center">
+                            <input 
+                                type="text" 
+                                inputmode="decimal" 
+                                id="subtotalInput" 
+                                placeholder="مثال: 210.5" 
+                                autocomplete="off"
+                                autofocus
+                                class="w-full bg-slate-50 focus:bg-white text-xl sm:text-2xl font-extrabold text-navy tabular-nums border-2 border-slate-200 focus:border-navy rounded-2xl py-3.5 px-4 pl-16 outline-none transition-all placeholder:text-slate-300 placeholder:font-normal"
+                            >
+                            <span class="absolute left-4 text-sm font-bold text-slate-400 select-none">ريال</span>
+                        </div>
+                    </div>
+
+                    <!-- حقل الخصم -->
+                    <div class="relative">
+                        <div class="flex items-center justify-between mb-2">
+                            <label for="discountInput" class="block text-sm sm:text-base font-bold text-navy">
+                                الخصم
+                            </label>
+                            <span class="text-xs text-slate-400 font-medium">0 إذا لا يوجد</span>
+                        </div>
+                        <div class="relative flex items-center">
+                            <input 
+                                type="text" 
+                                inputmode="decimal" 
+                                id="discountInput" 
+                                placeholder="مثال: 31" 
+                                autocomplete="off"
+                                class="w-full bg-slate-50 focus:bg-white text-xl sm:text-2xl font-extrabold text-softRed tabular-nums border-2 border-slate-200 focus:border-softRed rounded-2xl py-3.5 px-4 pl-16 outline-none transition-all placeholder:text-slate-300 placeholder:font-normal"
+                            >
+                            <span class="absolute left-4 text-sm font-bold text-slate-400 select-none">ريال</span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- شريط العرض الفوري للصافي النهائي وتفصيل المعادلة -->
+                <div class="bg-gradient-to-l from-amber-50 via-amber-100/70 to-amber-50 border-2 border-amber-300/80 rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    
+                    <!-- توضيح المعادلة بالأرقام المدخلة -->
+                    <div class="text-center sm:text-right">
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-800/80 block mb-1">
+                            تفصيل المعادلة المباشر
+                        </span>
+                        <div id="equationBreakdown" class="text-base sm:text-lg font-bold text-navy tabular-nums" dir="ltr">
+                            0.00 - 0.00 = 0.00
+                        </div>
+                    </div>
+
+                    <!-- النتيجة النهائية (الصافي) -->
+                    <div class="flex flex-col items-center sm:items-end bg-white/90 px-5 py-3 rounded-xl border border-amber-200/80 shadow-sm w-full sm:w-auto">
+                        <span class="text-xs sm:text-sm font-bold text-slate-500">الصافي النهائي</span>
+                        <div class="flex items-baseline gap-1.5 mt-0.5">
+                            <span id="netResultDisplay" class="text-3xl sm:text-4xl font-black text-navy tabular-nums">0.00</span>
+                            <span class="text-sm sm:text-base font-bold text-amber-700">ريال</span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- زر الإضافة إلى السجل -->
+                <div class="flex flex-col sm:flex-row items-center gap-3">
+                    <button 
+                        type="submit" 
+                        id="addBtn"
+                        class="w-full bg-navy hover:bg-slate-800 active:scale-[0.99] text-white font-bold text-base sm:text-lg py-4 px-6 rounded-2xl shadow-md shadow-navy/20 transition-all flex items-center justify-center gap-2.5 cursor-pointer"
+                    >
+                        <svg id="addBtnIcon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-amberGold" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                        </svg>
+                        <span id="addBtnText">إضافة إلى السجل (Enter)</span>
+                    </button>
+                    
+                    <button 
+                        type="button" 
+                        id="resetInputsBtn"
+                        title="تفريغ الحقول الحالية"
+                        class="w-full sm:w-auto bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm sm:text-base py-4 px-5 rounded-2xl transition-all cursor-pointer whitespace-nowrap"
+                    >
+                        تفريغ / إلغاء
+                    </button>
+                </div>
+
+            </form>
+        </section>
+
+        <!-- قسم سجل الفواتير المدخلة -->
+        <section class="bg-white rounded-3xl shadow-lg shadow-slate-200/60 border border-slate-200/80 overflow-hidden">
+            
+            <!-- شريط أدوات الجدول -->
+            <div class="p-4 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50/60">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-navy/10 text-navy flex items-center justify-center font-black">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-navy">سجل الفواتير المدخلة</h2>
+                        <p class="text-xs text-slate-500">عدد الفواتير المسجلة: <span id="invoiceCountBadge" class="font-bold text-navy">0</span></p>
+                    </div>
+                </div>
+
+                <!-- أزرار النسخ والتصدير والمسح -->
+                <div class="no-print flex flex-wrap items-center gap-2">
+                    <button 
+                        type="button" 
+                        id="copyTableBtn"
+                        class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-navy border border-slate-200 font-bold text-xs sm:text-sm py-2.5 px-3.5 rounded-xl shadow-xs transition-all cursor-pointer"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                        </svg>
+                        <span>نسخ لإكسل</span>
+                    </button>
+
+                    <button 
+                        type="button" 
+                        id="exportCsvBtn"
+                        class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm py-2.5 px-3.5 rounded-xl shadow-xs transition-all cursor-pointer"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        <span>تصدير CSV</span>
+                    </button>
+
+                    <button 
+                        type="button" 
+                        id="clearAllBtn"
+                        class="inline-flex items-center justify-center gap-1 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/70 font-bold text-xs sm:text-sm py-2.5 px-3 rounded-xl transition-all cursor-pointer"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                        <span>مسح الكل</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- شريط تأكيد المسح (بديل آمن لـ confirm) -->
+            <div id="confirmClearBar" class="hidden bg-rose-50 border-b border-rose-200 px-4 py-3 flex items-center justify-between gap-3">
+                <span class="text-xs sm:text-sm font-bold text-rose-800">هل أنت متأكد من حذف جميع الفواتير المسجلة في الجدول؟</span>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="confirmClearYes" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">نعم، امسح الكل</button>
+                    <button type="button" id="confirmClearNo" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">إلغاء</button>
+                </div>
+            </div>
+
+            <!-- جدول البيانات المتجاوب -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-right border-collapse">
+                    <thead>
+                        <tr class="bg-slate-100/80 text-slate-600 text-xs sm:text-sm font-extrabold border-b border-slate-200">
+                            <th class="py-3.5 px-3 w-14 text-center">#</th>
+                            <th class="py-3.5 px-4">الطلب / الملاحظة</th>
+                            <th class="py-3.5 px-4">المجموع الفرعي</th>
+                            <th class="py-3.5 px-4">الخصم</th>
+                            <th class="py-3.5 px-4">الصافي</th>
+                            <th class="no-print py-3.5 px-3 w-24 text-center">إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody id="invoiceTableBody" class="divide-y divide-slate-100 text-sm sm:text-base">
+                        <!-- حالة الجدول الفارغ -->
+                        <tr id="emptyStateRow">
+                            <td colspan="6" class="py-12 px-4 text-center text-slate-400">
+                                <div class="flex flex-col items-center justify-center gap-2">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                    </svg>
+                                    <p class="font-bold text-slate-500">لا توجد فواتير مضافة بعد</p>
+                                    <p class="text-xs">أدخل المجموع الفرعي والخصم في الأعلى ثم اضغط "إضافة إلى السجل"</p>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                    <tfoot id="invoiceTableFooter" class="hidden bg-navy text-white font-extrabold text-sm sm:text-base">
+                        <tr>
+                            <td colspan="2" class="py-4 px-4 text-right text-amberGold">الإجمالي الكلي</td>
+                            <td id="totalSubtotalCell" class="py-4 px-4 tabular-nums">0.00</td>
+                            <td id="totalDiscountCell" class="py-4 px-4 tabular-nums text-rose-300">0.00</td>
+                            <td id="totalNetCell" class="py-4 px-4 tabular-nums text-amberGold text-base sm:text-lg">0.00 ريال</td>
+                            <td class="no-print py-4 px-3"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- إشعار منبثق (Toast) للرسائل والتنبيهات -->
+    <div id="toastNotification" class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div id="toastContent" class="bg-navy text-white px-5 py-3 rounded-2xl shadow-xl font-bold text-sm flex items-center gap-2.5 border border-white/10">
+            <span id="toastIcon"></span>
+            <span id="toastMessage"></span>
+        </div>
+    </div>
+
+    <!-- تذييل الصفحة مع التوقيع الرسمي -->
+    <footer class="w-full max-w-4xl mx-auto px-4 py-6 text-center">
+        <div class="inline-flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 bg-white/90 border border-slate-200/80 shadow-xs px-5 py-2.5 rounded-2xl">
+            <span class="text-xs sm:text-sm font-medium text-slate-500">تم إنشاء الأداة بواسطة</span>
+            <span dir="ltr" class="text-sm sm:text-base font-black tracking-wider text-navy bg-amber-100/80 border border-amber-300/60 px-3 py-0.5 rounded-lg">
+                MOHAMMED SaLEM
+            </span>
+        </div>
+        <p class="text-[11px] text-slate-400 mt-2">
+            يتم حفظ السجل تلقائياً في متصفحك • الصافي = المجموع الفرعي - الخصم
+        </p>
+    </footer>
+
+    <script>
+        // ==========================================
+        // تهيئة المتغيرات وعناصر الواجهة (DOM)
+        // ==========================================
+        const invoiceForm = document.getElementById('invoiceForm');
+        const noteInput = document.getElementById('noteInput');
+        const subtotalInput = document.getElementById('subtotalInput');
+        const discountInput = document.getElementById('discountInput');
+        const equationBreakdown = document.getElementById('equationBreakdown');
+        const netResultDisplay = document.getElementById('netResultDisplay');
+        const resetInputsBtn = document.getElementById('resetInputsBtn');
+        const addBtnText = document.getElementById('addBtnText');
+        const addBtnIcon = document.getElementById('addBtnIcon');
+
+        const invoiceTableBody = document.getElementById('invoiceTableBody');
+        const emptyStateRow = document.getElementById('emptyStateRow');
+        const invoiceTableFooter = document.getElementById('invoiceTableFooter');
+        const invoiceCountBadge = document.getElementById('invoiceCountBadge');
+
+        const totalSubtotalCell = document.getElementById('totalSubtotalCell');
+        const totalDiscountCell = document.getElementById('totalDiscountCell');
+        const totalNetCell = document.getElementById('totalNetCell');
+
+        const copyTableBtn = document.getElementById('copyTableBtn');
+        const exportCsvBtn = document.getElementById('exportCsvBtn');
+        const clearAllBtn = document.getElementById('clearAllBtn');
+        const confirmClearBar = document.getElementById('confirmClearBar');
+        const confirmClearYes = document.getElementById('confirmClearYes');
+        const confirmClearNo = document.getElementById('confirmClearNo');
+
+        // متغير لتتبع الفاتورة قيد التعديل (إن وجدت)
+        let editingInvoiceId = null;
+
+        // مصفوفة تخزين الفواتير (تسترجع من التخزين المحلي إن وجدت)
+        let invoices = [];
+        try {
+            const saved = localStorage.getItem('quick_invoices_v1');
+            if (saved) invoices = JSON.parse(saved);
+        } catch (e) {
+            console.warn('تعذر الوصول للتخزين المحلي:', e);
+        }
+
+        // ==========================================
+        // دوال مساعدة لتحويل الأرقام وتنسيقها
+        // ==========================================
+        
+        /**
+         * تحويل الأرقام العربية الهندية (٠١٢٣٤٥٦٧٨٩) والفواصل إلى أرقام إنجليزية صالحة للحساب
+         */
+        function parseArabicNumber(value) {
+            if (!value || typeof value !== 'string') return NaN;
+            const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
+            const englishDigits = '0123456789';
+            let cleaned = value.trim();
+            
+            for (let i = 0; i < 10; i++) {
+                cleaned = cleaned.replace(new RegExp(arabicDigits[i], 'g'), englishDigits[i]);
+            }
+            // استبدال الفاصلة العربية أو العشرية بنقطة وإزالة أي رموز غير رقمية عدا النقطة والناقص
+            cleaned = cleaned.replace(/[,،]/g, '.').replace(/[^0-9.-]/g, '');
+            return parseFloat(cleaned);
+        }
+
+        /**
+         * تنسيق الرقم لعرضه بشكل نظيف (إظهار الكسور العشرية بوضوح)
+         */
+        function formatNumber(num) {
+            if (isNaN(num)) return '0.00';
+            // تقريب لتجنب أخطاء الفاصلة العائمة في جافاسكربت مثل 179.50000000000003
+            const rounded = Math.round(num * 100) / 100;
+            return rounded.toLocaleString('en-US', {
+                minimumFractionDigits: rounded % 1 === 0 ? 0 : 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function formatFixedTwo(num) {
+            const rounded = Math.round(num * 100) / 100;
+            return rounded.toFixed(2);
+        }
+
+        /**
+         * عرض رسالة إشعار أنيقة أسفل الشاشة (بديل alert)
+         */
+        let toastTimeout;
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toastNotification');
+            const toastMessage = document.getElementById('toastMessage');
+            const toastIcon = document.getElementById('toastIcon');
+            const toastContent = document.getElementById('toastContent');
+
+            toastMessage.textContent = message;
+            
+            if (type === 'error') {
+                toastContent.className = 'bg-rose-600 text-white px-5 py-3 rounded-2xl shadow-xl font-bold text-sm flex items-center gap-2.5';
+                toastIcon.innerHTML = '⚠️';
+            } else {
+                toastContent.className = 'bg-navy text-white px-5 py-3 rounded-2xl shadow-xl font-bold text-sm flex items-center gap-2.5 border border-white/10';
+                toastIcon.innerHTML = '✅';
+            }
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2600);
+        }
+
+        // ==========================================
+        // منطق الحساب الفوري أثناء الكتابة
+        // ==========================================
+        function updateLiveCalculation() {
+            const rawSub = parseArabicNumber(subtotalInput.value);
+            const rawDisc = parseArabicNumber(discountInput.value);
+
+            const subtotal = isNaN(rawSub) ? 0 : rawSub;
+            const discount = isNaN(rawDisc) ? 0 : rawDisc;
+            const net = subtotal - discount;
+
+            // تحديث العرض الفوري للصافي
+            netResultDisplay.textContent = formatFixedTwo(net);
+
+            // تغيير لون الصافي للأحمر إذا كان سالباً
+            if (net < 0) {
+                netResultDisplay.classList.remove('text-navy');
+                netResultDisplay.classList.add('text-rose-600');
+            } else {
+                netResultDisplay.classList.remove('text-rose-600');
+                netResultDisplay.classList.add('text-navy');
+            }
+
+            // تحديث نص المعادلة التوضيحية (من اليسار لليمين كما في الصورة: 210.5 - 31 = 179.50)
+            equationBreakdown.textContent = `${formatNumber(subtotal)} - ${formatNumber(discount)} = ${formatFixedTwo(net)} ريال`;
+        }
+
+        // الاستماع للتغييرات الفورية في الحقول
+        subtotalInput.addEventListener('input', updateLiveCalculation);
+        discountInput.addEventListener('input', updateLiveCalculation);
+
+        // دعم الانتقال السريع بـ Enter بين الحقول
+        noteInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                subtotalInput.focus();
+            }
+        });
+
+        subtotalInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (subtotalInput.value.trim() !== '') {
+                    discountInput.focus();
+                }
+            }
+        });
+
+        // تفريغ حقول الإدخال وإلغاء وضع التعديل
+        function resetFormInputs() {
+            noteInput.value = '';
+            subtotalInput.value = '';
+            discountInput.value = '';
+            editingInvoiceId = null;
+            addBtnText.textContent = 'إضافة إلى السجل (Enter)';
+            addBtnIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />';
+            updateLiveCalculation();
+            subtotalInput.focus();
+        }
+
+        resetInputsBtn.addEventListener('click', resetFormInputs);
+
+        // ==========================================
+        // إدارة سجل الفواتير (إضافة، تعديل، حذف، عرض، حفظ)
+        // ==========================================
+        function saveInvoices() {
+            try {
+                localStorage.setItem('quick_invoices_v1', JSON.stringify(invoices));
+            } catch (e) {
+                console.warn('تعذر حفظ البيانات:', e);
+            }
+        }
+
+        function renderTable() {
+            // تحديث عداد الفواتير
+            invoiceCountBadge.textContent = invoices.length;
+
+            // إزالة الصفوف السابقة ما عدا صف الحالة الفارغة
+            const existingRows = invoiceTableBody.querySelectorAll('tr:not(#emptyStateRow)');
+            existingRows.forEach(row => row.remove());
+
+            if (invoices.length === 0) {
+                emptyStateRow.classList.remove('hidden');
+                invoiceTableFooter.classList.add('hidden');
+                return;
+            }
+
+            emptyStateRow.classList.add('hidden');
+            invoiceTableFooter.classList.remove('hidden');
+
+            let sumSubtotal = 0;
+            let sumDiscount = 0;
+            let sumNet = 0;
+
+            invoices.forEach((inv, index) => {
+                sumSubtotal += inv.subtotal;
+                sumDiscount += inv.discount;
+                sumNet += inv.net;
+
+                const isEditing = inv.id === editingInvoiceId;
+                const tr = document.createElement('tr');
+                tr.className = isEditing 
+                    ? 'bg-amber-100/60 transition-colors' 
+                    : 'hover:bg-amber-50/40 transition-colors group';
+                
+                const noteDisplay = inv.note && inv.note.trim() !== '' 
+                    ? `<span class="font-bold text-slate-700">${escapeHtml(inv.note)}</span>` 
+                    : `<span class="text-xs text-slate-400">فاتورة #${index + 1}</span>`;
+
+                tr.innerHTML = `
+                    <td class="py-3.5 px-3 text-center font-bold text-slate-400 tabular-nums">${index + 1}</td>
+                    <td class="py-3.5 px-4">${noteDisplay}</td>
+                    <td class="py-3.5 px-4 font-bold text-navy tabular-nums">${formatNumber(inv.subtotal)}</td>
+                    <td class="py-3.5 px-4 font-bold text-softRed tabular-nums">${inv.discount > 0 ? '-' + formatNumber(inv.discount) : '0'}</td>
+                    <td class="py-3.5 px-4 font-black text-navy tabular-nums bg-amber-50/30">${formatFixedTwo(inv.net)} <span class="text-xs font-normal text-slate-500">ريال</span></td>
+                    <td class="no-print py-3.5 px-3 text-center">
+                        <div class="inline-flex items-center justify-center gap-1">
+                            <button 
+                                type="button" 
+                                onclick="editInvoice(${inv.id})" 
+                                title="تعديل هذه الفاتورة"
+                                class="text-slate-400 hover:text-navy hover:bg-slate-100 p-1.5 rounded-xl transition-all cursor-pointer"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                </svg>
+                            </button>
+                            <button 
+                                type="button" 
+                                onclick="deleteInvoice(${inv.id})" 
+                                title="حذف هذه الفاتورة"
+                                class="text-slate-400 hover:text-rose-600 hover:bg-rose-50 p-1.5 rounded-xl transition-all cursor-pointer"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                invoiceTableBody.appendChild(tr);
+            });
+
+            // تحديث صف الإجمالي
+            totalSubtotalCell.textContent = formatNumber(sumSubtotal);
+            totalDiscountCell.textContent = sumDiscount > 0 ? '-' + formatNumber(sumDiscount) : '0.00';
+            totalNetCell.textContent = `${formatFixedTwo(sumNet)} ريال`;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // إضافة أو تحديث فاتورة عند إرسال النموذج
+        invoiceForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const rawSub = parseArabicNumber(subtotalInput.value);
+            if (isNaN(rawSub)) {
+                showToast('الرجاء إدخال قيمة صحيحة للمجموع الفرعي أولاً', 'error');
+                subtotalInput.focus();
+                return;
+            }
+
+            const rawDisc = parseArabicNumber(discountInput.value);
+            const discount = isNaN(rawDisc) ? 0 : rawDisc;
+            const subtotal = rawSub;
+            const net = Math.round((subtotal - discount) * 100) / 100;
+            const note = noteInput.value.trim();
+
+            if (editingInvoiceId !== null) {
+                // تحديث الفاتورة الحالية
+                invoices = invoices.map(inv => 
+                    inv.id === editingInvoiceId 
+                        ? { ...inv, note, subtotal, discount, net } 
+                        : inv
+                );
+                saveInvoices();
+                resetFormInputs();
+                renderTable();
+                showToast(`تم تحديث الفاتورة (الصافي: ${formatFixedTwo(net)} ريال)`);
+            } else {
+                // إضافة فاتورة جديدة
+                const newInvoice = {
+                    id: Date.now(),
+                    note: note,
+                    subtotal: subtotal,
+                    discount: discount,
+                    net: net
+                };
+
+                invoices.push(newInvoice);
+                saveInvoices();
+                renderTable();
+                resetFormInputs();
+                showToast(`تمت إضافة الفاتورة (الصافي: ${formatFixedTwo(net)} ريال)`);
+            }
+        });
+
+        // تحميل بيانات فاتورة للتعديل
+        window.editInvoice = function(id) {
+            const target = invoices.find(inv => inv.id === id);
+            if (!target) return;
+
+            editingInvoiceId = id;
+            noteInput.value = target.note || '';
+            subtotalInput.value = target.subtotal;
+            discountInput.value = target.discount || '';
+
+            addBtnText.textContent = 'حفظ التعديل (Enter)';
+            addBtnIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />';
+
+            updateLiveCalculation();
+            renderTable();
+            subtotalInput.focus();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        // حذف فاتورة محددة
+        window.deleteInvoice = function(id) {
+            if (editingInvoiceId === id) {
+                resetFormInputs();
+            }
+            invoices = invoices.filter(inv => inv.id !== id);
+            saveInvoices();
+            renderTable();
+            showToast('تم حذف الفاتورة من السجل');
+        };
+
+        // ==========================================
+        // أدوات النسخ لإكسل والتصدير ومسح الكل
+        // ==========================================
+
+        // 1. نسخ الجدول بصيغة Tab-Separated جاهزة للصق في Excel مباشرة
+        copyTableBtn.addEventListener('click', () => {
+            if (invoices.length === 0) {
+                showToast('الجدول فارغ، أضف فواتير أولاً للنسخ', 'error');
+                return;
+            }
+
+            let tsvLines = [
+                'تم إنشاء الأداة بواسطة: MOHAMMED SaLEM',
+                'رقم الفاتورة\tالطلب / الملاحظة\tالمجموع الفرعي\tالخصم\tالصافي'
+            ];
+            let sumSub = 0, sumDisc = 0, sumNet = 0;
+
+            invoices.forEach((inv, idx) => {
+                sumSub += inv.subtotal;
+                sumDisc += inv.discount;
+                sumNet += inv.net;
+                const noteVal = inv.note ? inv.note : `فاتورة #${idx + 1}`;
+                tsvLines.push(`${idx + 1}\t${noteVal}\t${inv.subtotal}\t${inv.discount}\t${inv.net.toFixed(2)}`);
+            });
+
+            tsvLines.push(`الإجمالي\t-\t${Math.round(sumSub * 100) / 100}\t${Math.round(sumDisc * 100) / 100}\t${sumNet.toFixed(2)}`);
+
+            const textToCopy = tsvLines.join('\n');
+
+            // استخدام textarea مؤقتة لضمان عمل النسخ في جميع البيئات
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = textToCopy;
+            tempTextArea.style.position = 'fixed';
+            tempTextArea.style.opacity = '0';
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+
+            try {
+                document.execCommand('copy');
+                showToast('تم نسخ الجدول! يمكنك لصقه مباشرة في إكسل (Ctrl+V)');
+            } catch (err) {
+                showToast('حدث خطأ أثناء النسخ', 'error');
+            } finally {
+                document.body.removeChild(tempTextArea);
+            }
+        });
+
+        // 2. تصدير ملف CSV متوافق مع إكسل العربي (مع BOM لدعم العربية)
+        exportCsvBtn.addEventListener('click', () => {
+            if (invoices.length === 0) {
+                showToast('الجدول فارغ، أضف فواتير أولاً للتصدير', 'error');
+                return;
+            }
+
+            let csvRows = [
+                '"تم إنشاء الأداة بواسطة: MOHAMMED SaLEM"',
+                'رقم الفاتورة,الطلب / الملاحظة,المجموع الفرعي,الخصم,الصافي'
+            ];
+            let sumSub = 0, sumDisc = 0, sumNet = 0;
+
+            invoices.forEach((inv, idx) => {
+                sumSub += inv.subtotal;
+                sumDisc += inv.discount;
+                sumNet += inv.net;
+                const safeNote = `"${(inv.note || `فاتورة #${idx + 1}`).replace(/"/g, '""')}"`;
+                csvRows.push(`${idx + 1},${safeNote},${inv.subtotal},${inv.discount},${inv.net.toFixed(2)}`);
+            });
+
+            csvRows.push(`الإجمالي,-,${Math.round(sumSub * 100) / 100},${Math.round(sumDisc * 100) / 100},${sumNet.toFixed(2)}`);
+
+            const csvContent = '\uFEFF' + csvRows.join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            
+            const link = document.createElement('a');
+            const today = new Date().toISOString().slice(0, 10);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `سجل_الفواتير_MOHAMMED_SaLEM_${today}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('تم تحميل ملف الإكسل (CSV) بنجاح');
+        });
+
+        // 3. مسح الكل مع شريط تأكيد مدمج
+        clearAllBtn.addEventListener('click', () => {
+            if (invoices.length === 0) {
+                showToast('السجل فارغ بالفعل', 'error');
+                return;
+            }
+            confirmClearBar.classList.remove('hidden');
+        });
+
+        confirmClearNo.addEventListener('click', () => {
+            confirmClearBar.classList.add('hidden');
+        });
+
+        confirmClearYes.addEventListener('click', () => {
+            invoices = [];
+            saveInvoices();
+            resetFormInputs();
+            renderTable();
+            confirmClearBar.classList.add('hidden');
+            showToast('تم مسح جميع الفواتير من السجل');
+        });
+
+        // تشغيل العرض الأولي عند تحميل الصفحة
+        updateLiveCalculation();
+        renderTable();
+    </script>
+</body>
+</html>
